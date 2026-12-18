@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.11](https://github.com/oxc-project/oxc-graphql-parser/compare/oxc-graphql-parser-v0.0.10...oxc-graphql-parser-v0.0.11) - 2026-12-18
+
+### Other
+
+- [**breaking**] stop re-exporting `oxc_allocator::Box` as `ast::AstBox` ([#136](https://github.com/oxc-project/oxc-graphql-parser/pull/136))
+- [**breaking**] keep only the span and the block flag in `StringValue` ([#134](https://github.com/oxc-project/oxc-graphql-parser/pull/134))
+- [**breaking**] keep only the span in `Name` and `DirectiveLocation` ([#133](https://github.com/oxc-project/oxc-graphql-parser/pull/133))
+- [**breaking**] store AST lists as arena slices ([#132](https://github.com/oxc-project/oxc-graphql-parser/pull/132))
+- [**breaking**] drop `raw` from `StringValue`, `IntValue` and `FloatValue` ([#131](https://github.com/oxc-project/oxc-graphql-parser/pull/131))
+- *(benchmark)* count instructions with Seabed ([#129](https://github.com/oxc-project/oxc-graphql-parser/pull/129))
+- inherit workspace lints in `crates/oxc_graphql_parser` ([#116](https://github.com/oxc-project/oxc-graphql-parser/pull/116))
+- *(rust)* bump toolchain to 1.100.0 and MSRV to 1.98.0 ([#114](https://github.com/oxc-project/oxc-graphql-parser/pull/114))
+
 ## [0.0.10](https://github.com/oxc-project/oxc-graphql-parser/compare/oxc-graphql-parser-v0.0.9...oxc-graphql-parser-v0.0.10) - 2026-11-12
 
 ### Added
