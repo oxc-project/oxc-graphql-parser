@@ -21,20 +21,20 @@ fn are_variables_unused() {
 
     for def in doc.definitions {
         if let ast::Definition::Operation(op_def) = def {
-            assert_eq!(op_def.name.as_ref().unwrap().as_str(), "GraphCheckMutation");
+            assert_eq!(op_def.name.as_ref().unwrap().span.slice(&src), "GraphCheckMutation");
 
             // We grab all the variables defined in the mutation
             let variables: Vec<String> = op_def
                 .variable_definitions
                 .iter()
                 .flat_map(|definitions| definitions.items)
-                .map(|definition| definition.variable.name.to_string())
+                .map(|definition| definition.variable.name.span.slice(&src).to_string())
                 .collect();
 
             if let Some(selection_set) = &op_def.selection_set {
                 let mut vec = Vec::default();
                 // Get the variables defined in the mutation's selection set.
-                let used_vars = get_variables_from_selection(&mut vec, selection_set);
+                let used_vars = get_variables_from_selection(&src, &mut vec, selection_set);
                 // Compare the two sets of variables.
                 assert!(do_variables_match(&variables, used_vars));
             }
@@ -44,6 +44,7 @@ fn are_variables_unused() {
 
 #[expect(clippy::unimplemented, reason = "the example only handles field selections")]
 fn get_variables_from_selection<'a>(
+    src: &str,
     used_vars: &'a mut Vec<String>,
     selection_set: &ast::SelectionSet<'_>,
 ) -> &'a Vec<String> {
@@ -52,11 +53,11 @@ fn get_variables_from_selection<'a>(
             ast::Selection::Field(field) => {
                 let mut vars = Vec::new();
                 for argument in field.arguments.iter().flat_map(|arguments| arguments.items) {
-                    collect_variable_value(argument.value.as_ref(), &mut vars);
+                    collect_variable_value(src, argument.value.as_ref(), &mut vars);
                 }
                 used_vars.append(&mut vars);
                 if let Some(selection_set) = &field.selection_set {
-                    get_variables_from_selection(used_vars, selection_set);
+                    get_variables_from_selection(src, used_vars, selection_set);
                 }
             }
             _ => unimplemented!(),
@@ -65,17 +66,19 @@ fn get_variables_from_selection<'a>(
     used_vars
 }
 
-fn collect_variable_value(value: Option<&ast::Value<'_>>, variables: &mut Vec<String>) {
+fn collect_variable_value(src: &str, value: Option<&ast::Value<'_>>, variables: &mut Vec<String>) {
     match value {
-        Some(ast::Value::Variable(variable)) => variables.push(variable.name.to_string()),
+        Some(ast::Value::Variable(variable)) => {
+            variables.push(variable.name.span.slice(src).to_string());
+        }
         Some(ast::Value::List(list)) => {
             for value in list.values {
-                collect_variable_value(Some(value), variables);
+                collect_variable_value(src, Some(value), variables);
             }
         }
         Some(ast::Value::Object(object)) => {
             for field in object.fields {
-                collect_variable_value(field.value.as_ref(), variables);
+                collect_variable_value(src, field.value.as_ref(), variables);
             }
         }
         _ => {}

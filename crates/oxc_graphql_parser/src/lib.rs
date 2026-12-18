@@ -11,8 +11,11 @@
 //!
 //! // `parse` always returns an AST; check the errors before walking it.
 //! assert_eq!(ast.errors().len(), 0);
+//! // Nodes hold spans: slice the source for their text.
 //! for definition in ast.document().definitions {
-//!     println!("{definition:?}");
+//!     if let Some(name) = definition.name() {
+//!         println!("{}", name.span.slice(ast.source()));
+//!     }
 //! }
 //! ```
 
