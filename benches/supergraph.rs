@@ -30,6 +30,13 @@ fn bench_supergraph_parser(c: &mut Criterion) {
     c.bench_function("supergraph_parser", move |b| b.iter(|| parse_schema(schema)));
 }
 
+fn bench_github_parser(c: &mut Criterion) {
+    // Description-heavy, unlike the supergraph: most of its bytes are block strings.
+    let schema = include_str!("testdata/github.graphql");
+
+    c.bench_function("github_parser", move |b| b.iter(|| parse_schema(schema)));
+}
+
 fn bench_supergraph_lexer(c: &mut Criterion) {
     let schema =
         include_str!("../crates/oxc_graphql_parser/test_data/parser/ok/0032_supergraph.graphql");
@@ -45,5 +52,5 @@ fn bench_supergraph_lexer(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_supergraph_lexer, bench_supergraph_parser);
+criterion_group!(benches, bench_supergraph_lexer, bench_supergraph_parser, bench_github_parser);
 criterion_main!(benches);
