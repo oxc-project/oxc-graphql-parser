@@ -2,7 +2,7 @@ use crate::Error;
 use crate::LimitTracker;
 use std::slice::Iter;
 
-pub use oxc_allocator::Box as AstBox;
+use oxc_allocator::ArenaBox;
 
 /// A half-open byte range into the source text.
 ///
@@ -125,24 +125,24 @@ pub struct Document<'a> {
 
 #[derive(Debug)]
 pub enum Definition<'a> {
-    Operation(AstBox<'a, OperationDefinition<'a>>),
-    Fragment(AstBox<'a, FragmentDefinition<'a>>),
-    Directive(AstBox<'a, DirectiveDefinition<'a>>),
-    DirectiveExtension(AstBox<'a, DirectiveExtension<'a>>),
-    Schema(AstBox<'a, SchemaDefinition<'a>>),
-    SchemaExtension(AstBox<'a, SchemaExtension<'a>>),
-    ScalarType(AstBox<'a, ScalarTypeDefinition<'a>>),
-    ScalarTypeExtension(AstBox<'a, ScalarTypeExtension<'a>>),
-    ObjectType(AstBox<'a, ObjectTypeDefinition<'a>>),
-    ObjectTypeExtension(AstBox<'a, ObjectTypeExtension<'a>>),
-    InterfaceType(AstBox<'a, InterfaceTypeDefinition<'a>>),
-    InterfaceTypeExtension(AstBox<'a, InterfaceTypeExtension<'a>>),
-    UnionType(AstBox<'a, UnionTypeDefinition<'a>>),
-    UnionTypeExtension(AstBox<'a, UnionTypeExtension<'a>>),
-    EnumType(AstBox<'a, EnumTypeDefinition<'a>>),
-    EnumTypeExtension(AstBox<'a, EnumTypeExtension<'a>>),
-    InputObjectType(AstBox<'a, InputObjectTypeDefinition<'a>>),
-    InputObjectTypeExtension(AstBox<'a, InputObjectTypeExtension<'a>>),
+    Operation(ArenaBox<'a, OperationDefinition<'a>>),
+    Fragment(ArenaBox<'a, FragmentDefinition<'a>>),
+    Directive(ArenaBox<'a, DirectiveDefinition<'a>>),
+    DirectiveExtension(ArenaBox<'a, DirectiveExtension<'a>>),
+    Schema(ArenaBox<'a, SchemaDefinition<'a>>),
+    SchemaExtension(ArenaBox<'a, SchemaExtension<'a>>),
+    ScalarType(ArenaBox<'a, ScalarTypeDefinition<'a>>),
+    ScalarTypeExtension(ArenaBox<'a, ScalarTypeExtension<'a>>),
+    ObjectType(ArenaBox<'a, ObjectTypeDefinition<'a>>),
+    ObjectTypeExtension(ArenaBox<'a, ObjectTypeExtension<'a>>),
+    InterfaceType(ArenaBox<'a, InterfaceTypeDefinition<'a>>),
+    InterfaceTypeExtension(ArenaBox<'a, InterfaceTypeExtension<'a>>),
+    UnionType(ArenaBox<'a, UnionTypeDefinition<'a>>),
+    UnionTypeExtension(ArenaBox<'a, UnionTypeExtension<'a>>),
+    EnumType(ArenaBox<'a, EnumTypeDefinition<'a>>),
+    EnumTypeExtension(ArenaBox<'a, EnumTypeExtension<'a>>),
+    InputObjectType(ArenaBox<'a, InputObjectTypeDefinition<'a>>),
+    InputObjectTypeExtension(ArenaBox<'a, InputObjectTypeExtension<'a>>),
 }
 
 impl Definition<'_> {
@@ -216,23 +216,23 @@ pub enum OperationType {
 
 #[derive(Debug)]
 pub struct OperationDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub operation_type: OperationType,
     pub name: Option<Name>,
     pub variable_definitions: Option<VariableDefinitions<'a>>,
     pub directives: &'a [Directive<'a>],
-    pub selection_set: Option<AstBox<'a, SelectionSet<'a>>>,
+    pub selection_set: Option<ArenaBox<'a, SelectionSet<'a>>>,
     pub span: Span,
 }
 
 #[derive(Debug)]
 pub struct FragmentDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub variable_definitions: Option<VariableDefinitions<'a>>,
     pub type_condition: TypeCondition,
     pub directives: &'a [Directive<'a>],
-    pub selection_set: Option<AstBox<'a, SelectionSet<'a>>>,
+    pub selection_set: Option<ArenaBox<'a, SelectionSet<'a>>>,
     pub span: Span,
 }
 
@@ -244,9 +244,9 @@ pub struct SelectionSet<'a> {
 
 #[derive(Debug)]
 pub enum Selection<'a> {
-    Field(AstBox<'a, Field<'a>>),
-    FragmentSpread(AstBox<'a, FragmentSpread<'a>>),
-    InlineFragment(AstBox<'a, InlineFragment<'a>>),
+    Field(ArenaBox<'a, Field<'a>>),
+    FragmentSpread(ArenaBox<'a, FragmentSpread<'a>>),
+    InlineFragment(ArenaBox<'a, InlineFragment<'a>>),
 }
 
 impl Selection<'_> {
@@ -268,7 +268,7 @@ pub struct Field<'a> {
     pub name: Name,
     pub arguments: Option<Arguments<'a>>,
     pub directives: &'a [Directive<'a>],
-    pub selection_set: Option<AstBox<'a, SelectionSet<'a>>>,
+    pub selection_set: Option<ArenaBox<'a, SelectionSet<'a>>>,
     pub span: Span,
 }
 
@@ -284,13 +284,13 @@ pub struct FragmentSpread<'a> {
 pub struct InlineFragment<'a> {
     pub type_condition: Option<TypeCondition>,
     pub directives: &'a [Directive<'a>],
-    pub selection_set: Option<AstBox<'a, SelectionSet<'a>>>,
+    pub selection_set: Option<ArenaBox<'a, SelectionSet<'a>>>,
     pub span: Span,
 }
 
 #[derive(Debug)]
 pub struct VariableDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub variable: Variable,
     pub ty: Option<Type<'a>>,
     pub default_value: Option<DefaultValue<'a>>,
@@ -320,15 +320,15 @@ pub struct Directive<'a> {
 
 #[derive(Debug)]
 pub enum Value<'a> {
-    Variable(AstBox<'a, Variable>),
-    Int(AstBox<'a, IntValue>),
-    Float(AstBox<'a, FloatValue>),
-    String(AstBox<'a, StringValue>),
-    Boolean(AstBox<'a, BooleanValue>),
-    Null(AstBox<'a, NullValue>),
-    Enum(AstBox<'a, EnumValue>),
-    List(AstBox<'a, ListValue<'a>>),
-    Object(AstBox<'a, ObjectValue<'a>>),
+    Variable(ArenaBox<'a, Variable>),
+    Int(ArenaBox<'a, IntValue>),
+    Float(ArenaBox<'a, FloatValue>),
+    String(ArenaBox<'a, StringValue>),
+    Boolean(ArenaBox<'a, BooleanValue>),
+    Null(ArenaBox<'a, NullValue>),
+    Enum(ArenaBox<'a, EnumValue>),
+    List(ArenaBox<'a, ListValue<'a>>),
+    Object(ArenaBox<'a, ObjectValue<'a>>),
     Missing(Span),
 }
 
@@ -396,9 +396,9 @@ pub struct ObjectField<'a> {
 
 #[derive(Debug)]
 pub enum Type<'a> {
-    Named(AstBox<'a, NamedType>),
-    List(AstBox<'a, ListType<'a>>),
-    NonNull(AstBox<'a, NonNullType<'a>>),
+    Named(ArenaBox<'a, NamedType>),
+    List(ArenaBox<'a, ListType<'a>>),
+    NonNull(ArenaBox<'a, NonNullType<'a>>),
     Missing(Span),
 }
 
@@ -432,7 +432,7 @@ pub struct NonNullType<'a> {
 
 #[derive(Debug)]
 pub struct SchemaDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub directives: &'a [Directive<'a>],
     /// No wrapper node: the spec inlines the `{`..`}` in the SchemaDefinition
     /// production itself (no named production to mirror).
@@ -464,7 +464,7 @@ pub struct DirectiveExtension<'a> {
 
 #[derive(Debug)]
 pub struct DirectiveDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub arguments: Option<ArgumentsDefinition<'a>>,
     pub directives: &'a [Directive<'a>],
@@ -480,7 +480,7 @@ pub struct DirectiveLocation {
 
 #[derive(Debug)]
 pub struct ScalarTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub directives: &'a [Directive<'a>],
     pub span: Span,
@@ -495,7 +495,7 @@ pub struct ScalarTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct ObjectTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub implements: Option<ImplementsInterfaces<'a>>,
     pub directives: &'a [Directive<'a>],
@@ -514,7 +514,7 @@ pub struct ObjectTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct InterfaceTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub implements: Option<ImplementsInterfaces<'a>>,
     pub directives: &'a [Directive<'a>],
@@ -533,7 +533,7 @@ pub struct InterfaceTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct UnionTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub directives: &'a [Directive<'a>],
     pub members: Option<UnionMemberTypes<'a>>,
@@ -550,7 +550,7 @@ pub struct UnionTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct EnumTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub directives: &'a [Directive<'a>],
     pub values: Option<EnumValuesDefinition<'a>>,
@@ -567,7 +567,7 @@ pub struct EnumTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct EnumValueDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub value: EnumValue,
     pub directives: &'a [Directive<'a>],
     pub span: Span,
@@ -575,7 +575,7 @@ pub struct EnumValueDefinition<'a> {
 
 #[derive(Debug)]
 pub struct InputObjectTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub directives: &'a [Directive<'a>],
     pub fields: Option<InputFieldsDefinition<'a>>,
@@ -592,7 +592,7 @@ pub struct InputObjectTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct FieldDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub arguments: Option<ArgumentsDefinition<'a>>,
     pub ty: Option<Type<'a>>,
@@ -602,7 +602,7 @@ pub struct FieldDefinition<'a> {
 
 #[derive(Debug)]
 pub struct InputValueDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue>>,
+    pub description: Option<ArenaBox<'a, StringValue>>,
     pub name: Name,
     pub ty: Option<Type<'a>>,
     pub default_value: Option<DefaultValue<'a>>,

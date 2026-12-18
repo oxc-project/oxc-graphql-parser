@@ -1,7 +1,7 @@
 use crate::ast::*;
 use crate::lexer::Lexer;
 use crate::{Error, LimitTracker, T, Token, TokenKind};
-use oxc_allocator::{Allocator, Box as ArenaBox, Vec as ArenaVec};
+use oxc_allocator::{Allocator, ArenaBox, ArenaVec};
 use std::ops::ControlFlow;
 
 pub struct Parser<'a> {
