@@ -689,18 +689,12 @@ impl<'a> Parser<'a> {
 
     fn parse_int_value(&mut self) -> Value<'a> {
         let token = self.bump().expect("peeked int token must be available");
-        Value::Int(ArenaBox::new_in(
-            IntValue { raw: token.data(), span: token_span(&token) },
-            &self.allocator,
-        ))
+        Value::Int(ArenaBox::new_in(IntValue { span: token_span(&token) }, &self.allocator))
     }
 
     fn parse_float_value(&mut self) -> Value<'a> {
         let token = self.bump().expect("peeked float token must be available");
-        Value::Float(ArenaBox::new_in(
-            FloatValue { raw: token.data(), span: token_span(&token) },
-            &self.allocator,
-        ))
+        Value::Float(ArenaBox::new_in(FloatValue { span: token_span(&token) }, &self.allocator))
     }
 
     fn parse_name_value(&mut self) -> Value<'a> {
@@ -1413,7 +1407,7 @@ impl<'a> Parser<'a> {
                 .and_then(|value| value.strip_suffix(r#"""""#))
                 .unwrap_or(raw);
             if content.contains('\r') {
-                self.allocator.alloc_str(&normalize_block_string(raw))
+                self.allocator.alloc_str(&normalize_block_string(content))
             } else {
                 // No line endings to normalize: borrow from the source text.
                 content
@@ -1430,7 +1424,7 @@ impl<'a> Parser<'a> {
                 content
             }
         };
-        Some(StringValue { raw, value, block, span: token_span(&token) })
+        Some(StringValue { value, block, span: token_span(&token) })
     }
 
     fn parse_name(&mut self) -> Option<Name<'a>> {
@@ -1678,9 +1672,8 @@ fn unescape_unicode(iter: &mut std::str::Chars<'_>) -> u32 {
     }
 }
 
-fn normalize_block_string(raw: &str) -> String {
-    let content =
-        raw.strip_prefix(r#"""""#).and_then(|value| value.strip_suffix(r#"""""#)).unwrap_or(raw);
+/// A block string's content with `\r\n` and `\r` normalized to `\n`.
+fn normalize_block_string(content: &str) -> String {
     let mut output = String::with_capacity(content.len());
     let mut chars = content.chars().peekable();
     while let Some(ch) = chars.next() {
