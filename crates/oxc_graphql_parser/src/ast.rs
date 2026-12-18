@@ -10,8 +10,8 @@ pub use oxc_allocator::Box as AstBox;
 /// [`crate::Parser::new`]), which halves the size of every AST node that
 /// carries a span.
 ///
-/// `StringValue`, `IntValue` and `FloatValue` keep no copy of their source text:
-/// it is the span's slice of the source (a string's includes its quotes).
+/// Nodes keep no copy of their source text: [`Span::slice`] reads it
+/// (a `StringValue`'s includes its quotes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
 pub struct Span {
     pub start: u32,
@@ -201,8 +201,8 @@ pub struct Name {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct StringValue<'a> {
-    pub value: &'a str,
+pub struct StringValue {
+    /// `"""..."""`
     pub block: bool,
     pub span: Span,
 }
@@ -216,7 +216,7 @@ pub enum OperationType {
 
 #[derive(Debug)]
 pub struct OperationDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub operation_type: OperationType,
     pub name: Option<Name>,
     pub variable_definitions: Option<VariableDefinitions<'a>>,
@@ -227,7 +227,7 @@ pub struct OperationDefinition<'a> {
 
 #[derive(Debug)]
 pub struct FragmentDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub variable_definitions: Option<VariableDefinitions<'a>>,
     pub type_condition: TypeCondition,
@@ -290,7 +290,7 @@ pub struct InlineFragment<'a> {
 
 #[derive(Debug)]
 pub struct VariableDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub variable: Variable,
     pub ty: Option<Type<'a>>,
     pub default_value: Option<DefaultValue<'a>>,
@@ -323,7 +323,7 @@ pub enum Value<'a> {
     Variable(AstBox<'a, Variable>),
     Int(AstBox<'a, IntValue>),
     Float(AstBox<'a, FloatValue>),
-    String(AstBox<'a, StringValue<'a>>),
+    String(AstBox<'a, StringValue>),
     Boolean(AstBox<'a, BooleanValue>),
     Null(AstBox<'a, NullValue>),
     Enum(AstBox<'a, EnumValue>),
@@ -432,7 +432,7 @@ pub struct NonNullType<'a> {
 
 #[derive(Debug)]
 pub struct SchemaDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub directives: &'a [Directive<'a>],
     /// No wrapper node: the spec inlines the `{`..`}` in the SchemaDefinition
     /// production itself (no named production to mirror).
@@ -464,7 +464,7 @@ pub struct DirectiveExtension<'a> {
 
 #[derive(Debug)]
 pub struct DirectiveDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub arguments: Option<ArgumentsDefinition<'a>>,
     pub directives: &'a [Directive<'a>],
@@ -480,7 +480,7 @@ pub struct DirectiveLocation {
 
 #[derive(Debug)]
 pub struct ScalarTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub directives: &'a [Directive<'a>],
     pub span: Span,
@@ -495,7 +495,7 @@ pub struct ScalarTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct ObjectTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub implements: Option<ImplementsInterfaces<'a>>,
     pub directives: &'a [Directive<'a>],
@@ -514,7 +514,7 @@ pub struct ObjectTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct InterfaceTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub implements: Option<ImplementsInterfaces<'a>>,
     pub directives: &'a [Directive<'a>],
@@ -533,7 +533,7 @@ pub struct InterfaceTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct UnionTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub directives: &'a [Directive<'a>],
     pub members: Option<UnionMemberTypes<'a>>,
@@ -550,7 +550,7 @@ pub struct UnionTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct EnumTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub directives: &'a [Directive<'a>],
     pub values: Option<EnumValuesDefinition<'a>>,
@@ -567,7 +567,7 @@ pub struct EnumTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct EnumValueDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub value: EnumValue,
     pub directives: &'a [Directive<'a>],
     pub span: Span,
@@ -575,7 +575,7 @@ pub struct EnumValueDefinition<'a> {
 
 #[derive(Debug)]
 pub struct InputObjectTypeDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub directives: &'a [Directive<'a>],
     pub fields: Option<InputFieldsDefinition<'a>>,
@@ -592,7 +592,7 @@ pub struct InputObjectTypeExtension<'a> {
 
 #[derive(Debug)]
 pub struct FieldDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub arguments: Option<ArgumentsDefinition<'a>>,
     pub ty: Option<Type<'a>>,
@@ -602,7 +602,7 @@ pub struct FieldDefinition<'a> {
 
 #[derive(Debug)]
 pub struct InputValueDefinition<'a> {
-    pub description: Option<AstBox<'a, StringValue<'a>>>,
+    pub description: Option<AstBox<'a, StringValue>>,
     pub name: Name,
     pub ty: Option<Type<'a>>,
     pub default_value: Option<DefaultValue<'a>>,
@@ -702,7 +702,7 @@ const _: () = {
 
     assert!(size_of::<Span>() == 8);
     assert!(size_of::<Name>() == 8);
-    assert!(size_of::<StringValue>() == 32);
+    assert!(size_of::<StringValue>() == 12);
     assert!(size_of::<IntValue>() == 8);
     assert!(size_of::<FloatValue>() == 8);
 

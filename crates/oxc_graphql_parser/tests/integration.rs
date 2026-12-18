@@ -186,9 +186,7 @@ type T {
 
 #[test]
 fn parser_string_values() {
-    // Escaped strings and block strings with `\r` line endings are unescaped
-    // or normalized into arena-allocated values; strings that need no
-    // rewriting are borrowed directly from the source text.
+    // A string's span covers its quotes, escapes and line endings as written.
     let source = "\"plain\"\nscalar A\n\"esc\\u0041ped \\n\\\"quote\\\" end\"\nscalar B\n\"\"\"one\r\ntwo\rthree\nfour\"\"\"\nscalar C\n\"\"\"block unchanged\"\"\"\nscalar D\n\"trailing \\\"\"\nscalar E\n\"\\\"\"\nscalar F";
     let allocator = Allocator::default();
     let ast = Parser::new(&allocator, source).parse();
@@ -202,18 +200,19 @@ fn parser_string_values() {
             let ast::Definition::ScalarType(scalar) = definition else {
                 panic!("expected scalar definition");
             };
-            scalar.description.as_ref().unwrap().value
+            let description = scalar.description.as_ref().unwrap();
+            (description.span.slice(source), description.block)
         })
         .collect::<Vec<_>>();
     assert_eq!(
         descriptions,
         [
-            "plain",
-            "escAped \n\"quote\" end",
-            "one\ntwo\nthree\nfour",
-            "block unchanged",
-            "trailing \"",
-            "\"",
+            ("\"plain\"", false),
+            ("\"esc\\u0041ped \\n\\\"quote\\\" end\"", false),
+            ("\"\"\"one\r\ntwo\rthree\nfour\"\"\"", true),
+            ("\"\"\"block unchanged\"\"\"", true),
+            ("\"trailing \\\"\"", false),
+            ("\"\\\"\"", false),
         ]
     );
 }
@@ -364,7 +363,8 @@ fn parser_parses_variable_definition_descriptions() {
         operation.variable_definitions.as_ref().expect("variable definitions");
     assert_eq!(variable_definitions.items.len(), 1);
     let description = variable_definitions.items[0].description.as_ref().unwrap();
-    assert_eq!(description.value, "the id");
+    assert_eq!(description.span.slice(source), r#""""the id""""#);
+    assert!(description.block);
 }
 
 #[test]
@@ -530,19 +530,4 @@ fn collect_graphql_files(dir: &Path, files: &mut Vec<PathBuf>) {
         }
     }
     files.sort();
-}
-
-#[test]
-fn parser_unescapes_unicode_escapes() {
-    let source = r#"
-"\u{1F600} \uD83D\uDE00 \u{41}\u0042"
-scalar A
-"#;
-    let allocator = Allocator::default();
-    let ast = Parser::new(&allocator, source).parse();
-    assert_eq!(ast.errors().len(), 0);
-    let ast::Definition::ScalarType(scalar) = &ast.document().definitions[0] else {
-        panic!("expected scalar definition");
-    };
-    assert_eq!(scalar.description.as_ref().unwrap().value, "\u{1F600} \u{1F600} AB");
 }

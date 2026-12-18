@@ -289,7 +289,7 @@ impl<'a> Parser<'a> {
 
     fn parse_operation_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> OperationDefinition<'a> {
         let start = self.definition_start(description.as_deref());
 
@@ -326,7 +326,7 @@ impl<'a> Parser<'a> {
 
     fn parse_fragment_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> FragmentDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("fragment");
@@ -841,7 +841,7 @@ impl<'a> Parser<'a> {
 
     fn parse_schema_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> SchemaDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("schema");
@@ -909,7 +909,7 @@ impl<'a> Parser<'a> {
 
     fn parse_directive_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> DirectiveDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("directive");
@@ -965,7 +965,7 @@ impl<'a> Parser<'a> {
 
     fn parse_scalar_type_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> ScalarTypeDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("scalar");
@@ -986,7 +986,7 @@ impl<'a> Parser<'a> {
 
     fn parse_object_type_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> ObjectTypeDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("type");
@@ -1018,7 +1018,7 @@ impl<'a> Parser<'a> {
 
     fn parse_interface_type_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> InterfaceTypeDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("interface");
@@ -1199,7 +1199,7 @@ impl<'a> Parser<'a> {
 
     fn parse_union_type_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> UnionTypeDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("union");
@@ -1251,7 +1251,7 @@ impl<'a> Parser<'a> {
 
     fn parse_enum_type_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> EnumTypeDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("enum");
@@ -1320,7 +1320,7 @@ impl<'a> Parser<'a> {
 
     fn parse_input_object_type_definition(
         &mut self,
-        description: Option<ArenaBox<'a, StringValue<'a>>>,
+        description: Option<ArenaBox<'a, StringValue>>,
     ) -> InputObjectTypeDefinition<'a> {
         let start = self.definition_start(description.as_deref());
         self.expect_name_value("input");
@@ -1387,7 +1387,7 @@ impl<'a> Parser<'a> {
         Some(InputFieldsDefinition { fields, span: self.span_from(open_start) })
     }
 
-    fn parse_description_if_present(&mut self) -> Option<ArenaBox<'a, StringValue<'a>>> {
+    fn parse_description_if_present(&mut self) -> Option<ArenaBox<'a, StringValue>> {
         if self.peek() == Some(TokenKind::StringValue) {
             let value = self.parse_string_value()?;
             Some(ArenaBox::new_in(value, &self.allocator))
@@ -1398,38 +1398,14 @@ impl<'a> Parser<'a> {
 
     /// The span start of a definition: the start of its already-parsed
     /// description if it has one, otherwise the start of the current token.
-    fn definition_start(&mut self, description: Option<&StringValue<'a>>) -> u32 {
+    fn definition_start(&mut self, description: Option<&StringValue>) -> u32 {
         description.map_or_else(|| self.current_start(), |value| value.span.start)
     }
 
-    fn parse_string_value(&mut self) -> Option<StringValue<'a>> {
+    fn parse_string_value(&mut self) -> Option<StringValue> {
         let token = self.bump()?;
-        let raw = token.data();
-        let block = raw.starts_with(r#"""""#);
-        let value = if block {
-            let content = raw
-                .strip_prefix(r#"""""#)
-                .and_then(|value| value.strip_suffix(r#"""""#))
-                .unwrap_or(raw);
-            if content.contains('\r') {
-                self.allocator.alloc_str(&normalize_block_string(content))
-            } else {
-                // No line endings to normalize: borrow from the source text.
-                content
-            }
-        } else {
-            // Strip exactly one quote from each end: `trim_matches` would also
-            // eat a trailing escaped quote (`"abc\""` must keep its `"`).
-            let content =
-                raw.strip_prefix('"').and_then(|value| value.strip_suffix('"')).unwrap_or(raw);
-            if content.contains('\\') {
-                self.allocator.alloc_str(&unescape_string(content))
-            } else {
-                // No escape sequences: borrow from the source text.
-                content
-            }
-        };
-        Some(StringValue { value, block, span: token_span(&token) })
+        let block = token.data().starts_with(r#"""""#);
+        Some(StringValue { block, span: token_span(&token) })
     }
 
     fn parse_name(&mut self) -> Option<Name> {
@@ -1620,74 +1596,4 @@ fn token_span(token: &Token<'_>) -> Span {
     let start = span_index(token.index());
     let end = span_index(token.index() + token.data().len());
     Span::new(start, end)
-}
-
-fn unescape_string(input: &str) -> String {
-    let mut output = String::with_capacity(input.len());
-    let mut iter = input.chars();
-    while let Some(c) = iter.next() {
-        if c != '\\' {
-            output.push(c);
-            continue;
-        }
-
-        let Some(c2) = iter.next() else {
-            output.push(c);
-            break;
-        };
-
-        match c2 {
-            '"' | '\\' | '/' => output.push(c2),
-            'b' => output.push('\u{0008}'),
-            'f' => output.push('\u{000c}'),
-            'n' => output.push('\n'),
-            'r' => output.push('\r'),
-            't' => output.push('\t'),
-            'u' => {
-                let mut value = unescape_unicode(&mut iter);
-                // A leading surrogate pairs with a trailing `\uXXXX` one (`\uD83D\uDE00`)
-                if (0xD800..=0xDBFF).contains(&value) {
-                    let mut lookahead = iter.clone();
-                    if lookahead.next() == Some('\\') && lookahead.next() == Some('u') {
-                        let trailing = unescape_unicode(&mut lookahead);
-                        if (0xDC00..=0xDFFF).contains(&trailing) {
-                            value = 0x10000 + ((value - 0xD800) << 10) + (trailing - 0xDC00);
-                            iter = lookahead;
-                        }
-                    }
-                }
-                if let Some(c) = char::from_u32(value) {
-                    output.push(c);
-                }
-            }
-            _ => {}
-        }
-    }
-    output
-}
-
-/// The code point of a `\uXXXX` or `\u{X...}` escape, after its `\u`.
-fn unescape_unicode(iter: &mut std::str::Chars<'_>) -> u32 {
-    let hex = |acc: u32, c: char| (acc << 4) | c.to_digit(16).unwrap_or(0);
-    if iter.as_str().starts_with('{') {
-        iter.next();
-        iter.by_ref().take_while(|&c| c != '}').fold(0, hex)
-    } else {
-        iter.by_ref().take(4).fold(0, hex)
-    }
-}
-
-/// A block string's content with `\r\n` and `\r` normalized to `\n`.
-fn normalize_block_string(content: &str) -> String {
-    let mut output = String::with_capacity(content.len());
-    let mut chars = content.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '\r' {
-            chars.next_if_eq(&'\n');
-            output.push('\n');
-        } else {
-            output.push(ch);
-        }
-    }
-    output
 }
