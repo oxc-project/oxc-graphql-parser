@@ -121,14 +121,15 @@ impl<'a> Parser<'a> {
         self.scratch.len()
     }
 
-    /// Moves the scratch elements above `mark` into an exact-size arena vec.
+    /// Moves the scratch elements above `mark` into an exact-size arena slice.
     #[inline]
     fn drain_scratch<T>(
         &mut self,
         mark: usize,
         unwrap: impl FnMut(ScratchNode<'a>) -> T,
-    ) -> ArenaVec<'a, T> {
+    ) -> &'a [T] {
         ArenaVec::from_iter_in(self.scratch.drain(mark..).map(unwrap), &self.allocator)
+            .into_arena_slice()
     }
 
     fn parse_document(&mut self) -> Document<'a> {
@@ -299,7 +300,7 @@ impl<'a> Parser<'a> {
                 operation_type: OperationType::Query,
                 name: None,
                 variable_definitions: None,
-                directives: ArenaVec::new_in(&self.allocator),
+                directives: &[],
                 selection_set,
                 span: self.span_from(start),
             };
@@ -599,7 +600,7 @@ impl<'a> Parser<'a> {
         let variable = self.parse_variable().unwrap_or_else(|| self.missing_variable());
         let mut ty = None;
         let mut default_value = None;
-        let mut directives = ArenaVec::new_in(&self.allocator);
+        let mut directives: &[Directive<'a>] = &[];
 
         if self.peek() == Some(T![:]) {
             self.bump();
@@ -631,9 +632,9 @@ impl<'a> Parser<'a> {
         Some(Variable { name, span: self.span_from(start) })
     }
 
-    fn parse_directives(&mut self, constness: Constness) -> ArenaVec<'a, Directive<'a>> {
+    fn parse_directives(&mut self, constness: Constness) -> &'a [Directive<'a>] {
         if self.peek() != Some(T![@]) {
-            return ArenaVec::new_in(&self.allocator);
+            return &[];
         }
 
         let mark = self.scratch_mark();
@@ -741,7 +742,7 @@ impl<'a> Parser<'a> {
         });
 
         Value::List(ArenaBox::new_in(
-            ListValue { values, span: self.span_from(start) },
+            ListValue { values: values.into_arena_slice(), span: self.span_from(start) },
             &self.allocator,
         ))
     }
@@ -776,7 +777,7 @@ impl<'a> Parser<'a> {
         });
 
         Value::Object(ArenaBox::new_in(
-            ObjectValue { fields, span: self.span_from(start) },
+            ObjectValue { fields: fields.into_arena_slice(), span: self.span_from(start) },
             &self.allocator,
         ))
     }
@@ -859,11 +860,9 @@ impl<'a> Parser<'a> {
         SchemaExtension { directives, root_operations, span: self.span_from(start) }
     }
 
-    fn parse_root_operation_types_if_present(
-        &mut self,
-    ) -> ArenaVec<'a, RootOperationTypeDefinition<'a>> {
+    fn parse_root_operation_types_if_present(&mut self) -> &'a [RootOperationTypeDefinition<'a>] {
         if self.peek() != Some(T!['{']) {
-            return ArenaVec::new_in(&self.allocator);
+            return &[];
         }
 
         self.bump();
@@ -886,7 +885,7 @@ impl<'a> Parser<'a> {
                 ControlFlow::Continue(())
             }
         });
-        root_operations
+        root_operations.into_arena_slice()
     }
 
     fn parse_root_operation_type_definition(&mut self) -> RootOperationTypeDefinition<'a> {
@@ -938,7 +937,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_directive_locations(&mut self) -> ArenaVec<'a, DirectiveLocation<'a>> {
+    fn parse_directive_locations(&mut self) -> &'a [DirectiveLocation<'a>] {
         if self.peek() == Some(T![|]) {
             self.bump();
         }
@@ -961,7 +960,7 @@ impl<'a> Parser<'a> {
                 break;
             }
         }
-        locations
+        locations.into_arena_slice()
     }
 
     fn parse_scalar_type_definition(
@@ -1075,7 +1074,10 @@ impl<'a> Parser<'a> {
                 break;
             }
         }
-        Some(ImplementsInterfaces { interfaces, span: self.span_from(start) })
+        Some(ImplementsInterfaces {
+            interfaces: interfaces.into_arena_slice(),
+            span: self.span_from(start),
+        })
     }
 
     fn parse_fields_definition_if_present(&mut self) -> Option<FieldsDefinition<'a>> {
@@ -1244,7 +1246,7 @@ impl<'a> Parser<'a> {
                 break;
             }
         }
-        Some(UnionMemberTypes { members, span: self.span_from(start) })
+        Some(UnionMemberTypes { members: members.into_arena_slice(), span: self.span_from(start) })
     }
 
     fn parse_enum_type_definition(
@@ -1299,7 +1301,10 @@ impl<'a> Parser<'a> {
                 ControlFlow::Continue(())
             }
         });
-        Some(EnumValuesDefinition { values, span: self.span_from(open_start) })
+        Some(EnumValuesDefinition {
+            values: values.into_arena_slice(),
+            span: self.span_from(open_start),
+        })
     }
 
     fn parse_enum_value_definition(&mut self) -> EnumValueDefinition<'a> {

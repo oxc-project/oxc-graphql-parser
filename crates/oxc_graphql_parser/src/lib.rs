@@ -11,7 +11,7 @@
 //!
 //! // `parse` always returns an AST; check the errors before walking it.
 //! assert_eq!(ast.errors().len(), 0);
-//! for definition in &ast.document().definitions {
+//! for definition in ast.document().definitions {
 //!     println!("{definition:?}");
 //! }
 //! ```

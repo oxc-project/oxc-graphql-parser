@@ -19,7 +19,7 @@ fn are_variables_unused() {
 
     let doc = ast.document();
 
-    for def in &doc.definitions {
+    for def in doc.definitions {
         if let ast::Definition::Operation(op_def) = def {
             assert_eq!(op_def.name.as_ref().unwrap().as_str(), "GraphCheckMutation");
 
@@ -27,7 +27,7 @@ fn are_variables_unused() {
             let variables: Vec<String> = op_def
                 .variable_definitions
                 .iter()
-                .flat_map(|definitions| &definitions.items)
+                .flat_map(|definitions| definitions.items)
                 .map(|definition| definition.variable.name.to_string())
                 .collect();
 
@@ -47,11 +47,11 @@ fn get_variables_from_selection<'a>(
     used_vars: &'a mut Vec<String>,
     selection_set: &ast::SelectionSet<'_>,
 ) -> &'a Vec<String> {
-    for selection in &selection_set.selections {
+    for selection in selection_set.selections {
         match selection {
             ast::Selection::Field(field) => {
                 let mut vars = Vec::new();
-                for argument in field.arguments.iter().flat_map(|arguments| &arguments.items) {
+                for argument in field.arguments.iter().flat_map(|arguments| arguments.items) {
                     collect_variable_value(argument.value.as_ref(), &mut vars);
                 }
                 used_vars.append(&mut vars);
@@ -69,12 +69,12 @@ fn collect_variable_value(value: Option<&ast::Value<'_>>, variables: &mut Vec<St
     match value {
         Some(ast::Value::Variable(variable)) => variables.push(variable.name.to_string()),
         Some(ast::Value::List(list)) => {
-            for value in &list.values {
+            for value in list.values {
                 collect_variable_value(Some(value), variables);
             }
         }
         Some(ast::Value::Object(object)) => {
-            for field in &object.fields {
+            for field in object.fields {
                 collect_variable_value(field.value.as_ref(), variables);
             }
         }

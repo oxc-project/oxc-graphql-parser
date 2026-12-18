@@ -3,7 +3,7 @@ use crate::LimitTracker;
 use std::fmt;
 use std::slice::Iter;
 
-pub use oxc_allocator::{Box as AstBox, Vec as AstVec};
+pub use oxc_allocator::Box as AstBox;
 
 /// A half-open byte range into the source text.
 ///
@@ -109,7 +109,7 @@ impl<'a> Ast<'a, Type<'a>> {
 
 #[derive(Debug)]
 pub struct Document<'a> {
-    pub definitions: AstVec<'a, Definition<'a>>,
+    pub definitions: &'a [Definition<'a>],
     pub span: Span,
 }
 
@@ -223,7 +223,7 @@ pub struct OperationDefinition<'a> {
     pub operation_type: OperationType,
     pub name: Option<Name<'a>>,
     pub variable_definitions: Option<VariableDefinitions<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub selection_set: Option<AstBox<'a, SelectionSet<'a>>>,
     pub span: Span,
 }
@@ -234,14 +234,14 @@ pub struct FragmentDefinition<'a> {
     pub name: Name<'a>,
     pub variable_definitions: Option<VariableDefinitions<'a>>,
     pub type_condition: TypeCondition<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub selection_set: Option<AstBox<'a, SelectionSet<'a>>>,
     pub span: Span,
 }
 
 #[derive(Debug)]
 pub struct SelectionSet<'a> {
-    pub selections: AstVec<'a, Selection<'a>>,
+    pub selections: &'a [Selection<'a>],
     pub span: Span,
 }
 
@@ -270,7 +270,7 @@ pub struct Field<'a> {
     pub alias: Option<Name<'a>>,
     pub name: Name<'a>,
     pub arguments: Option<Arguments<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub selection_set: Option<AstBox<'a, SelectionSet<'a>>>,
     pub span: Span,
 }
@@ -279,14 +279,14 @@ pub struct Field<'a> {
 pub struct FragmentSpread<'a> {
     pub name: Name<'a>,
     pub arguments: Option<Arguments<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub span: Span,
 }
 
 #[derive(Debug)]
 pub struct InlineFragment<'a> {
     pub type_condition: Option<TypeCondition<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub selection_set: Option<AstBox<'a, SelectionSet<'a>>>,
     pub span: Span,
 }
@@ -297,7 +297,7 @@ pub struct VariableDefinition<'a> {
     pub variable: Variable<'a>,
     pub ty: Option<Type<'a>>,
     pub default_value: Option<DefaultValue<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub span: Span,
 }
 
@@ -380,13 +380,13 @@ pub struct EnumValue<'a> {
 
 #[derive(Debug)]
 pub struct ListValue<'a> {
-    pub values: AstVec<'a, Value<'a>>,
+    pub values: &'a [Value<'a>],
     pub span: Span,
 }
 
 #[derive(Debug)]
 pub struct ObjectValue<'a> {
-    pub fields: AstVec<'a, ObjectField<'a>>,
+    pub fields: &'a [ObjectField<'a>],
     pub span: Span,
 }
 
@@ -436,18 +436,18 @@ pub struct NonNullType<'a> {
 #[derive(Debug)]
 pub struct SchemaDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     /// No wrapper node: the spec inlines the `{`..`}` in the SchemaDefinition
     /// production itself (no named production to mirror).
-    pub root_operations: AstVec<'a, RootOperationTypeDefinition<'a>>,
+    pub root_operations: &'a [RootOperationTypeDefinition<'a>],
     pub span: Span,
 }
 
 #[derive(Debug)]
 pub struct SchemaExtension<'a> {
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     /// No wrapper node: see [`SchemaDefinition::root_operations`].
-    pub root_operations: AstVec<'a, RootOperationTypeDefinition<'a>>,
+    pub root_operations: &'a [RootOperationTypeDefinition<'a>],
     pub span: Span,
 }
 
@@ -461,7 +461,7 @@ pub struct RootOperationTypeDefinition<'a> {
 #[derive(Debug)]
 pub struct DirectiveExtension<'a> {
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub span: Span,
 }
 
@@ -470,9 +470,9 @@ pub struct DirectiveDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
     pub name: Name<'a>,
     pub arguments: Option<ArgumentsDefinition<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub repeatable: bool,
-    pub locations: AstVec<'a, DirectiveLocation<'a>>,
+    pub locations: &'a [DirectiveLocation<'a>],
     pub span: Span,
 }
 
@@ -486,14 +486,14 @@ pub struct DirectiveLocation<'a> {
 pub struct ScalarTypeDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub span: Span,
 }
 
 #[derive(Debug)]
 pub struct ScalarTypeExtension<'a> {
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub span: Span,
 }
 
@@ -502,7 +502,7 @@ pub struct ObjectTypeDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
     pub name: Name<'a>,
     pub implements: Option<ImplementsInterfaces<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub fields: Option<FieldsDefinition<'a>>,
     pub span: Span,
 }
@@ -511,7 +511,7 @@ pub struct ObjectTypeDefinition<'a> {
 pub struct ObjectTypeExtension<'a> {
     pub name: Name<'a>,
     pub implements: Option<ImplementsInterfaces<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub fields: Option<FieldsDefinition<'a>>,
     pub span: Span,
 }
@@ -521,7 +521,7 @@ pub struct InterfaceTypeDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
     pub name: Name<'a>,
     pub implements: Option<ImplementsInterfaces<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub fields: Option<FieldsDefinition<'a>>,
     pub span: Span,
 }
@@ -530,7 +530,7 @@ pub struct InterfaceTypeDefinition<'a> {
 pub struct InterfaceTypeExtension<'a> {
     pub name: Name<'a>,
     pub implements: Option<ImplementsInterfaces<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub fields: Option<FieldsDefinition<'a>>,
     pub span: Span,
 }
@@ -539,7 +539,7 @@ pub struct InterfaceTypeExtension<'a> {
 pub struct UnionTypeDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub members: Option<UnionMemberTypes<'a>>,
     pub span: Span,
 }
@@ -547,7 +547,7 @@ pub struct UnionTypeDefinition<'a> {
 #[derive(Debug)]
 pub struct UnionTypeExtension<'a> {
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub members: Option<UnionMemberTypes<'a>>,
     pub span: Span,
 }
@@ -556,7 +556,7 @@ pub struct UnionTypeExtension<'a> {
 pub struct EnumTypeDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub values: Option<EnumValuesDefinition<'a>>,
     pub span: Span,
 }
@@ -564,7 +564,7 @@ pub struct EnumTypeDefinition<'a> {
 #[derive(Debug)]
 pub struct EnumTypeExtension<'a> {
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub values: Option<EnumValuesDefinition<'a>>,
     pub span: Span,
 }
@@ -573,7 +573,7 @@ pub struct EnumTypeExtension<'a> {
 pub struct EnumValueDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
     pub value: EnumValue<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub span: Span,
 }
 
@@ -581,7 +581,7 @@ pub struct EnumValueDefinition<'a> {
 pub struct InputObjectTypeDefinition<'a> {
     pub description: Option<AstBox<'a, StringValue<'a>>>,
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub fields: Option<InputFieldsDefinition<'a>>,
     pub span: Span,
 }
@@ -589,7 +589,7 @@ pub struct InputObjectTypeDefinition<'a> {
 #[derive(Debug)]
 pub struct InputObjectTypeExtension<'a> {
     pub name: Name<'a>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub fields: Option<InputFieldsDefinition<'a>>,
     pub span: Span,
 }
@@ -600,7 +600,7 @@ pub struct FieldDefinition<'a> {
     pub name: Name<'a>,
     pub arguments: Option<ArgumentsDefinition<'a>>,
     pub ty: Option<Type<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub span: Span,
 }
 
@@ -610,14 +610,14 @@ pub struct InputValueDefinition<'a> {
     pub name: Name<'a>,
     pub ty: Option<Type<'a>>,
     pub default_value: Option<DefaultValue<'a>>,
-    pub directives: AstVec<'a, Directive<'a>>,
+    pub directives: &'a [Directive<'a>],
     pub span: Span,
 }
 
 /// `( Argument+ )`
 #[derive(Debug)]
 pub struct Arguments<'a> {
-    pub items: AstVec<'a, Argument<'a>>,
+    pub items: &'a [Argument<'a>],
     /// Covers `(`..`)`.
     pub span: Span,
 }
@@ -625,7 +625,7 @@ pub struct Arguments<'a> {
 /// `( InputValueDefinition+ )` on field and directive definitions.
 #[derive(Debug)]
 pub struct ArgumentsDefinition<'a> {
-    pub items: AstVec<'a, InputValueDefinition<'a>>,
+    pub items: &'a [InputValueDefinition<'a>],
     /// Covers `(`..`)`.
     pub span: Span,
 }
@@ -633,7 +633,7 @@ pub struct ArgumentsDefinition<'a> {
 /// `( VariableDefinition+ )` on operations and fragments.
 #[derive(Debug)]
 pub struct VariableDefinitions<'a> {
-    pub items: AstVec<'a, VariableDefinition<'a>>,
+    pub items: &'a [VariableDefinition<'a>],
     /// Covers `(`..`)`.
     pub span: Span,
 }
@@ -641,7 +641,7 @@ pub struct VariableDefinitions<'a> {
 /// `implements &? NamedType (& NamedType)*`
 #[derive(Debug)]
 pub struct ImplementsInterfaces<'a> {
-    pub interfaces: AstVec<'a, NamedType<'a>>,
+    pub interfaces: &'a [NamedType<'a>],
     /// Starts at the `implements` keyword.
     pub span: Span,
 }
@@ -665,7 +665,7 @@ pub struct TypeCondition<'a> {
 /// `= |? NamedType (| NamedType)*`
 #[derive(Debug)]
 pub struct UnionMemberTypes<'a> {
-    pub members: AstVec<'a, NamedType<'a>>,
+    pub members: &'a [NamedType<'a>],
     /// Starts at the `=` token.
     pub span: Span,
 }
@@ -673,7 +673,7 @@ pub struct UnionMemberTypes<'a> {
 /// `{ FieldDefinition+ }`
 #[derive(Debug)]
 pub struct FieldsDefinition<'a> {
-    pub fields: AstVec<'a, FieldDefinition<'a>>,
+    pub fields: &'a [FieldDefinition<'a>],
     /// Covers `{`..`}`.
     pub span: Span,
 }
@@ -681,7 +681,7 @@ pub struct FieldsDefinition<'a> {
 /// `{ EnumValueDefinition+ }`
 #[derive(Debug)]
 pub struct EnumValuesDefinition<'a> {
-    pub values: AstVec<'a, EnumValueDefinition<'a>>,
+    pub values: &'a [EnumValueDefinition<'a>],
     /// Covers `{`..`}`.
     pub span: Span,
 }
@@ -689,7 +689,7 @@ pub struct EnumValuesDefinition<'a> {
 /// `{ InputValueDefinition+ }`
 #[derive(Debug)]
 pub struct InputFieldsDefinition<'a> {
-    pub fields: AstVec<'a, InputValueDefinition<'a>>,
+    pub fields: &'a [InputValueDefinition<'a>],
     /// Covers `{`..`}`.
     pub span: Span,
 }
@@ -711,22 +711,22 @@ const _: () = {
     assert!(size_of::<FloatValue>() == 8);
 
     assert!(size_of::<Definition>() == 16);
-    assert!(size_of::<OperationDefinition>() == 112);
-    assert!(size_of::<FragmentDefinition>() == 136);
+    assert!(size_of::<OperationDefinition>() == 96);
+    assert!(size_of::<FragmentDefinition>() == 120);
 
-    assert!(size_of::<SelectionSet>() == 32);
+    assert!(size_of::<SelectionSet>() == 24);
     assert!(size_of::<Selection>() == 16);
-    assert!(size_of::<Field>() == 120);
-    assert!(size_of::<InlineFragment>() == 72);
+    assert!(size_of::<Field>() == 104);
+    assert!(size_of::<InlineFragment>() == 64);
 
     assert!(size_of::<Value>() == 16);
     assert!(size_of::<Argument>() == 48);
     assert!(size_of::<ObjectField>() == 48);
-    assert!(size_of::<Directive>() == 64);
+    assert!(size_of::<Directive>() == 56);
     assert!(size_of::<Type>() == 16);
 
-    assert!(size_of::<FieldDefinition>() == 112);
-    assert!(size_of::<InputValueDefinition>() == 104);
-    assert!(size_of::<VariableDefinition>() == 112);
-    assert!(size_of::<EnumValueDefinition>() == 64);
+    assert!(size_of::<FieldDefinition>() == 96);
+    assert!(size_of::<InputValueDefinition>() == 96);
+    assert!(size_of::<VariableDefinition>() == 104);
+    assert!(size_of::<EnumValueDefinition>() == 56);
 };

@@ -473,9 +473,9 @@ fn ecosystem_graphql_corpus_has_no_parse_errors() {
 }
 
 fn collect_variables<'a>(selection_set: &'a ast::SelectionSet<'_>, output: &mut Vec<&'a str>) {
-    for selection in &selection_set.selections {
+    for selection in selection_set.selections {
         if let ast::Selection::Field(field) = selection {
-            for argument in field.arguments.iter().flat_map(|arguments| &arguments.items) {
+            for argument in field.arguments.iter().flat_map(|arguments| arguments.items) {
                 collect_variable_value(argument.value.as_ref(), output);
             }
             if let Some(selection_set) = &field.selection_set {
@@ -489,12 +489,12 @@ fn collect_variable_value<'a>(value: Option<&'a ast::Value<'_>>, output: &mut Ve
     match value {
         Some(ast::Value::Variable(variable)) => output.push(variable.name.as_str()),
         Some(ast::Value::List(list)) => {
-            for value in &list.values {
+            for value in list.values {
                 collect_variable_value(Some(value), output);
             }
         }
         Some(ast::Value::Object(object)) => {
-            for field in &object.fields {
+            for field in object.fields {
                 collect_variable_value(field.value.as_ref(), output);
             }
         }

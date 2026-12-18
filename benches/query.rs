@@ -12,11 +12,11 @@ fn parse_query(query: &str) {
     let document = tree.document();
 
     // Simulate a basic selection set traversal operation.
-    for definition in &document.definitions {
+    for definition in document.definitions {
         if let ast::Definition::Operation(operation) = definition
             && let Some(selection_set) = &operation.selection_set
         {
-            for selection in &selection_set.selections {
+            for selection in selection_set.selections {
                 if let ast::Selection::Field(field) = selection {
                     std::hint::black_box(&field.selection_set);
                 }
