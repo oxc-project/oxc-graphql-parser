@@ -10,6 +10,9 @@ pub use oxc_allocator::{Box as AstBox, Vec as AstVec};
 /// Offsets are `u32`: source texts are limited to 4 GiB (asserted by
 /// [`crate::Parser::new`]), which halves the size of every AST node that
 /// carries a span.
+///
+/// `StringValue`, `IntValue` and `FloatValue` keep no copy of their source text:
+/// it is the span's slice of the source (a string's includes its quotes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
 pub struct Span {
     pub start: u32,
@@ -202,7 +205,6 @@ impl fmt::Display for Name<'_> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct StringValue<'a> {
-    pub raw: &'a str,
     pub value: &'a str,
     pub block: bool,
     pub span: Span,
@@ -322,8 +324,8 @@ pub struct Directive<'a> {
 #[derive(Debug)]
 pub enum Value<'a> {
     Variable(AstBox<'a, Variable<'a>>),
-    Int(AstBox<'a, IntValue<'a>>),
-    Float(AstBox<'a, FloatValue<'a>>),
+    Int(AstBox<'a, IntValue>),
+    Float(AstBox<'a, FloatValue>),
     String(AstBox<'a, StringValue<'a>>),
     Boolean(AstBox<'a, BooleanValue>),
     Null(AstBox<'a, NullValue>),
@@ -351,14 +353,12 @@ impl Value<'_> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct IntValue<'a> {
-    pub raw: &'a str,
+pub struct IntValue {
     pub span: Span,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct FloatValue<'a> {
-    pub raw: &'a str,
+pub struct FloatValue {
     pub span: Span,
 }
 
@@ -706,7 +706,9 @@ const _: () = {
 
     assert!(size_of::<Span>() == 8);
     assert!(size_of::<Name>() == 24);
-    assert!(size_of::<StringValue>() == 48);
+    assert!(size_of::<StringValue>() == 32);
+    assert!(size_of::<IntValue>() == 8);
+    assert!(size_of::<FloatValue>() == 8);
 
     assert!(size_of::<Definition>() == 16);
     assert!(size_of::<OperationDefinition>() == 112);
