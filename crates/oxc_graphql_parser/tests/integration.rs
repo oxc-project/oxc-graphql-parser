@@ -24,12 +24,12 @@ type Query {
     let ast::Definition::ObjectType(object) = &document.definitions[0] else {
         panic!("expected object type definition");
     };
-    assert_eq!(object.name.as_str(), "Query");
+    assert_eq!(object.name.span.slice(source), "Query");
     let fields = &object.fields.as_ref().expect("fields definition").fields;
     assert_eq!(fields.len(), 1);
-    assert_eq!(fields[0].name.as_str(), "hello");
+    assert_eq!(fields[0].name.span.slice(source), "hello");
     let arguments = fields[0].arguments.as_ref().expect("arguments definition");
-    assert_eq!(arguments.items[0].name.as_str(), "name");
+    assert_eq!(arguments.items[0].name.span.slice(source), "name");
 }
 
 #[test]
@@ -50,7 +50,7 @@ query GraphQuery($graph_id: ID!, $variant: String) {
     let ast::Definition::Operation(operation) = &ast.document().definitions[0] else {
         panic!("expected operation definition");
     };
-    assert_eq!(operation.name.as_ref().unwrap().as_str(), "GraphQuery");
+    assert_eq!(operation.name.unwrap().span.slice(source), "GraphQuery");
     assert_eq!(
         operation.variable_definitions.as_ref().expect("variable definitions").items.len(),
         2
@@ -58,6 +58,7 @@ query GraphQuery($graph_id: ID!, $variant: String) {
 
     let mut used = Vec::new();
     collect_variables(operation.selection_set.as_ref().unwrap(), &mut used);
+    let used: Vec<_> = used.iter().map(|span| span.slice(source)).collect();
     assert_eq!(used, ["graph_id", "variant"]);
 }
 
@@ -93,11 +94,11 @@ query Q {
     let ast::Definition::Fragment(fragment) = &ast.document().definitions[0] else {
         panic!("expected fragment definition");
     };
-    assert_eq!(fragment.name.as_str(), "variableProfilePic");
+    assert_eq!(fragment.name.span.slice(source), "variableProfilePic");
     let variable_definitions =
         fragment.variable_definitions.as_ref().expect("variable definitions");
     assert_eq!(variable_definitions.items.len(), 1);
-    assert_eq!(variable_definitions.items[0].variable.name.as_str(), "size");
+    assert_eq!(variable_definitions.items[0].variable.name.span.slice(source), "size");
 
     let ast::Definition::Operation(operation) = &ast.document().definitions[1] else {
         panic!("expected operation definition");
@@ -111,10 +112,10 @@ query Q {
     else {
         panic!("expected fragment spread");
     };
-    assert_eq!(spread.name.as_str(), "variableProfilePic");
+    assert_eq!(spread.name.span.slice(source), "variableProfilePic");
     let arguments = spread.arguments.as_ref().expect("arguments");
     assert_eq!(arguments.items.len(), 1);
-    assert_eq!(arguments.items[0].name.as_str(), "size");
+    assert_eq!(arguments.items[0].name.span.slice(source), "size");
 }
 
 #[test]
@@ -169,11 +170,7 @@ type T {
     let ast = Parser::new(&allocator, source).parse();
     assert_eq!(ast.errors().len(), 0);
 
-    let comments = ast
-        .comments()
-        .iter()
-        .map(|span| &source[span.start as usize..span.end as usize])
-        .collect::<Vec<_>>();
+    let comments = ast.comments().iter().map(|span| span.slice(source)).collect::<Vec<_>>();
     assert_eq!(
         comments,
         [
@@ -323,10 +320,10 @@ fn parser_parses_directives_on_directive_definitions() {
     let ast::Definition::Directive(directive) = &ast.document().definitions[0] else {
         panic!("expected directive definition");
     };
-    assert_eq!(directive.name.as_str(), "foo");
+    assert_eq!(directive.name.span.slice(source), "foo");
     assert_eq!(directive.directives.len(), 2);
-    assert_eq!(directive.directives[0].name.as_str(), "bar");
-    assert_eq!(directive.directives[1].name.as_str(), "baz");
+    assert_eq!(directive.directives[0].name.span.slice(source), "bar");
+    assert_eq!(directive.directives[1].name.span.slice(source), "baz");
 }
 
 #[test]
@@ -339,10 +336,10 @@ fn parser_parses_directive_extension() {
     let ast::Definition::DirectiveExtension(extension) = &ast.document().definitions[0] else {
         panic!("expected directive extension");
     };
-    assert_eq!(extension.name.as_str(), "foo");
+    assert_eq!(extension.name.span.slice(source), "foo");
     assert_eq!(extension.directives.len(), 2);
-    assert_eq!(extension.directives[0].name.as_str(), "bar");
-    assert_eq!(extension.directives[1].name.as_str(), "baz");
+    assert_eq!(extension.directives[0].name.span.slice(source), "bar");
+    assert_eq!(extension.directives[1].name.span.slice(source), "baz");
 }
 
 #[test]
@@ -472,7 +469,7 @@ fn ecosystem_graphql_corpus_has_no_parse_errors() {
     );
 }
 
-fn collect_variables<'a>(selection_set: &'a ast::SelectionSet<'_>, output: &mut Vec<&'a str>) {
+fn collect_variables(selection_set: &ast::SelectionSet<'_>, output: &mut Vec<ast::Span>) {
     for selection in selection_set.selections {
         if let ast::Selection::Field(field) = selection {
             for argument in field.arguments.iter().flat_map(|arguments| arguments.items) {
@@ -485,9 +482,9 @@ fn collect_variables<'a>(selection_set: &'a ast::SelectionSet<'_>, output: &mut 
     }
 }
 
-fn collect_variable_value<'a>(value: Option<&'a ast::Value<'_>>, output: &mut Vec<&'a str>) {
+fn collect_variable_value(value: Option<&ast::Value<'_>>, output: &mut Vec<ast::Span>) {
     match value {
-        Some(ast::Value::Variable(variable)) => output.push(variable.name.as_str()),
+        Some(ast::Value::Variable(variable)) => output.push(variable.name.span),
         Some(ast::Value::List(list)) => {
             for value in list.values {
                 collect_variable_value(Some(value), output);

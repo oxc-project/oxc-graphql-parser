@@ -621,7 +621,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_variable(&mut self) -> Option<Variable<'a>> {
+    fn parse_variable(&mut self) -> Option<Variable> {
         let start = self.current_start();
         if self.peek() != Some(T![$]) {
             self.err("expected a Variable");
@@ -702,7 +702,7 @@ impl<'a> Parser<'a> {
         let Some(name) = self.parse_name() else {
             return Value::Missing(self.current_span());
         };
-        match name.value {
+        match name.span.slice(self.input) {
             "true" => Value::Boolean(ArenaBox::new_in(
                 BooleanValue { value: true, span: name.span },
                 &self.allocator,
@@ -835,7 +835,7 @@ impl<'a> Parser<'a> {
         Some(ty)
     }
 
-    fn parse_named_type(&mut self) -> Option<NamedType<'a>> {
+    fn parse_named_type(&mut self) -> Option<NamedType> {
         self.parse_name().map(|name| NamedType { name })
     }
 
@@ -860,7 +860,7 @@ impl<'a> Parser<'a> {
         SchemaExtension { directives, root_operations, span: self.span_from(start) }
     }
 
-    fn parse_root_operation_types_if_present(&mut self) -> &'a [RootOperationTypeDefinition<'a>] {
+    fn parse_root_operation_types_if_present(&mut self) -> &'a [RootOperationTypeDefinition] {
         if self.peek() != Some(T!['{']) {
             return &[];
         }
@@ -888,7 +888,7 @@ impl<'a> Parser<'a> {
         root_operations.into_arena_slice()
     }
 
-    fn parse_root_operation_type_definition(&mut self) -> RootOperationTypeDefinition<'a> {
+    fn parse_root_operation_type_definition(&mut self) -> RootOperationTypeDefinition {
         let start = self.current_start();
         let operation_type = self.parse_operation_type("expected an Operation Type");
         self.expect(T![:], "expected :");
@@ -937,7 +937,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_directive_locations(&mut self) -> &'a [DirectiveLocation<'a>] {
+    fn parse_directive_locations(&mut self) -> &'a [DirectiveLocation] {
         if self.peek() == Some(T![|]) {
             self.bump();
         }
@@ -948,7 +948,7 @@ impl<'a> Parser<'a> {
                 && token.kind() == TokenKind::Name
             {
                 self.bump();
-                locations.push(DirectiveLocation { name: token.data(), span: token_span(&token) });
+                locations.push(DirectiveLocation { span: token_span(&token) });
             } else {
                 self.err("expected valid Directive Location");
                 break;
@@ -1311,7 +1311,7 @@ impl<'a> Parser<'a> {
         let start = self.current_start();
         let description = self.parse_description_if_present();
         let value = EnumValue { name: self.parse_name().unwrap_or_else(|| self.missing_name()) };
-        if matches!(value.name.as_str(), "true" | "false" | "null") {
+        if matches!(value.name.span.slice(self.input), "true" | "false" | "null") {
             self.err("invalid Enum Value");
         }
         let directives = self.parse_directives(Constness::Const);
@@ -1432,13 +1432,13 @@ impl<'a> Parser<'a> {
         Some(StringValue { value, block, span: token_span(&token) })
     }
 
-    fn parse_name(&mut self) -> Option<Name<'a>> {
+    fn parse_name(&mut self) -> Option<Name> {
         if self.peek()? != TokenKind::Name {
             self.err("expected a Name");
             return None;
         }
         let token = self.bump().expect("peeked Name token must be available");
-        Some(Name { value: token.data(), span: token_span(&token) })
+        Some(Name { span: token_span(&token) })
     }
 
     fn expect_name_value(&mut self, expected: &str) {
@@ -1459,7 +1459,7 @@ impl<'a> Parser<'a> {
 
     /// `on NamedType`. The `on` keyword is required;
     /// on error recovery the condition's type is synthesized as missing and the span collapses.
-    fn parse_type_condition(&mut self) -> TypeCondition<'a> {
+    fn parse_type_condition(&mut self) -> TypeCondition {
         let start = self.current_start();
         self.expect_name_value("on");
         let named_type = self.parse_named_type().unwrap_or_else(|| self.missing_named_type());
@@ -1477,15 +1477,15 @@ impl<'a> Parser<'a> {
         Some(DefaultValue { value, span: self.span_from(start) })
     }
 
-    fn missing_name(&self) -> Name<'a> {
-        Name { value: "", span: Span::new(self.last_end, self.last_end) }
+    fn missing_name(&self) -> Name {
+        Name { span: Span::new(self.last_end, self.last_end) }
     }
 
-    fn missing_named_type(&self) -> NamedType<'a> {
+    fn missing_named_type(&self) -> NamedType {
         NamedType { name: self.missing_name() }
     }
 
-    fn missing_variable(&self) -> Variable<'a> {
+    fn missing_variable(&self) -> Variable {
         Variable { name: self.missing_name(), span: Span::new(self.last_end, self.last_end) }
     }
 
