@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.12](https://github.com/oxc-project/oxc-graphql-parser/compare/oxc-graphql-parser-v0.0.11...oxc-graphql-parser-v0.0.12) - 2026-12-24
+
+### Other
+
+- *(benchmark)* replace CodSpeed with Seabed's Valgrind cycle estimates ([#130](https://github.com/oxc-project/oxc-graphql-parser/pull/130))
+
 ## [0.0.11](https://github.com/oxc-project/oxc-graphql-parser/compare/oxc-graphql-parser-v0.0.10...oxc-graphql-parser-v0.0.11) - 2026-12-18
 
 ### Other
