@@ -136,10 +136,7 @@ impl<'a> Parser<'a> {
         let start = self.current_start();
         let mark = self.scratch_mark();
 
-        if self.peek().is_none_or(|kind| kind == TokenKind::Eof) {
-            self.err("Unexpected <EOF>.");
-        }
-
+        // May be empty (no definitions, or comments only), unlike graphql-js.
         self.peek_while(|parser, kind| {
             if kind == TokenKind::Eof {
                 return ControlFlow::Break(());

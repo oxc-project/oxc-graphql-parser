@@ -230,6 +230,17 @@ fn parser_collects_comments_without_duplicates_on_lookahead() {
 }
 
 #[test]
+fn parser_accepts_comments_only_document() {
+    let source = "# import A from \"a.graphql\"\n\n# import B from \"b.graphql\"\n";
+    let allocator = Allocator::default();
+    let ast = Parser::new(&allocator, source).parse();
+    assert_eq!(ast.errors().len(), 0);
+    assert!(ast.document().definitions.is_empty());
+    let comments = ast.comments().iter().map(|span| span.slice(source)).collect::<Vec<_>>();
+    assert_eq!(comments, ["# import A from \"a.graphql\"", "# import B from \"b.graphql\""]);
+}
+
+#[test]
 fn parser_collects_no_comments_when_absent() {
     let allocator = Allocator::default();
     let ast = Parser::new(&allocator, "type T { name: String }").parse();
