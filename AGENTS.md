@@ -12,6 +12,8 @@ Upstream follows spec editions and stops at October 2021; what graphql-js parses
 - Executable descriptions, directives on directives, `extend directive` and empty selection sets are always on.
 - Fragment arguments (`...F(size: $size)`, and the legacy `fragment F($x: Int) on T`) are behind `Parser::experimental_fragment_arguments`.
   Parser options follow graphql-js's; this is the only one kept.
+- A document without definitions (empty or comments only) is accepted, unlike graphql-js and the spec (`Document : Definition+`):
+  a file holding only `# import` lines is a real use case, and the formatter keeps its comments.
 
 ## Scope
 
